@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101827">
+<title>FinLife</title>
+<style>
+:root{--bg:#0b1220;--panel:#151f30;--panel2:#1c2940;--text:#f4f7fb;--muted:#9aabc2;--green:#51d6a2;--blue:#79a9ff;--red:#ff7e87;--line:#2a3850}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif;padding-bottom:86px}
+header{padding:24px 18px 16px;background:linear-gradient(145deg,#172b47,#101827)}header small{color:#a8bad0}header h1{margin:5px 0;font-size:25px}header p{margin:0;color:var(--muted)}
+main{padding:16px;max-width:650px;margin:auto}.tabs{position:fixed;bottom:0;left:0;right:0;background:#111a29;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:10px 4px calc(10px + env(safe-area-inset-bottom));z-index:3}
+.tabs button{background:none;color:var(--muted);border:0;font-size:11px;padding:5px}.tabs button.active{color:var(--green)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:16px;margin:10px 0}
+.hero{background:linear-gradient(135deg,#1b3b55,#1b2940)}.label{font-size:12px;color:var(--muted)}.amount{font-size:27px;font-weight:750;margin:5px 0 12px}.row{display:flex;justify-content:space-between;gap:12px;align-items:center}.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stats .card{margin:0}.green{color:var(--green)}.red{color:var(--red)}.blue{color:var(--blue)}
+h2{font-size:18px;margin:20px 0 8px}button,.btn{background:var(--green);color:#092018;border:0;border-radius:11px;padding:11px 14px;font-weight:700;cursor:pointer}.btn.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}input,select,textarea{width:100%;background:#0e1726;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:12px;margin:6px 0;font:inherit}form{display:grid;gap:5px}.item{padding:12px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}.pill{font-size:11px;padding:4px 8px;border-radius:8px;background:#24354d;color:#b8cbe2}.empty{color:var(--muted);padding:14px 0}.progress{height:8px;background:#29364a;border-radius:8px;overflow:hidden;margin:10px 0}.progress span{display:block;height:100%;background:var(--green)}.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{flex:1}.small{font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header><small>KEUANGAN + PRODUKTIVITAS</small><h1>FinLife ✦</h1><p>Atur uang, waktu, dan tujuanmu.</p></header>
+<main id="app"></main>
+<nav class="tabs">
+<button onclick="page='home';render()" class="active">⌂<br>Beranda</button>
+<button onclick="page='money';render()">◉<br>Keuangan</button>
+<button onclick="page='tasks';render()">✓<br>Tugas</button>
+<button onclick="page='goals';render()">◎<br>Target</button>
+<button onclick="page='settings';render()">⚙<br>Data</button>
+</nav>
+<script>
+const fmt=n=>'Rp '+Number(n||0).toLocaleString('id-ID');
+let db=JSON.parse(localStorage.getItem('finlife')||'{"tx":[],"tasks":[],"goals":[],"budget":0}');
+let page='home';
+function save(){localStorage.setItem('finlife',JSON.stringify(db));render()}
+function totals(){let inc=db.tx.filter(x=>x.type==='in').reduce((a,x)=>a+x.amount,0),out=db.tx.filter(x=>x.type==='out').reduce((a,x)=>a+x.amount,0);return {inc,out,net:inc-out}}
+function render(){
+ let t=totals(), el=document.getElementById('app');
+ document.querySelectorAll('.tabs button').forEach((b,i)=>b.classList.toggle('active',['home','money','tasks','goals','settings'][i]===page));
+ if(page==='home'){el.innerHTML=`<div class="card hero"><div class="label">Saldo bersih dari transaksi tercatat</div><div class="amount">${fmt(t.net)}</div><div class="row"><span class="green">↑ ${fmt(t.inc)}</span><span class="red">↓ ${fmt(t.out)}</span></div></div><div class="stats"><div class="card"><div class="label">Tugas aktif</div><div class="amount">${db.tasks.filter(x=>!x.done).length}</div></div><div class="card"><div class="label">Target tabungan</div><div class="amount">${db.goals.length}</div></div></div><h2>Ringkasan bulan ini</h2><div class="card row"><span>Pengeluaran</span><b class="red">${fmt(t.out)}</b></div><div class="card row"><span>Pemasukan</span><b class="green">${fmt(t.inc)}</b></div><h2>Aktivitas cepat</h2><div class="actions"><button onclick="page='money';render()">+ Transaksi</button><button class="secondary" onclick="page='tasks';render()">+ Tugas</button></div><p class="small">Data tersimpan di perangkat ini. Versi awal bekerja offline.</p>`}
+ if(page==='money'){el.innerHTML=`<h2>Keuangan</h2><div class="card"><form onsubmit="addTx(event)"><label>Jenis transaksi</label><select id="type"><option value="in">Pemasukan</option><option value="out">Pengeluaran</option></select><input id="desc" placeholder="Keterangan (gaji, makan, KPR…)" required><input id="amount" type="number" min="1" placeholder="Nominal Rupiah" required><input id="date" type="date" value="${new Date().toISOString().slice(0,10)}"><button>Simpan transaksi</button></form></div><div class="row"><h2>Riwayat</h2><span class="pill">${db.tx.length} transaksi</span></div>${db.tx.slice().reverse().map((x,i)=>`<div class="item row"><div><b>${esc(x.desc)}</b><div class="small">${x.date} · ${x.type==='in'?'Pemasukan':'Pengeluaran'}</div></div><b class="${x.type==='in'?'green':'red'}">${x.type==='in'?'+':'−'}${fmt(x.amount)}</b></div>`).join('')||'<div class="empty">Belum ada transaksi.</div>'}`}
+ if(page==='tasks'){el.innerHTML=`<h2>Produktivitas</h2><div class="card"><form onsubmit="addTask(event)"><input id="task" placeholder="Nama tugas atau aktivitas" required><input id="deadline" type="date"><select id="priority"><option>Normal</option><option>Prioritas</option><option>Urgent</option></select><button>Tambah tugas</button></form></div><h2>Daftar tugas</h2>${db.tasks.map((x,i)=>`<div class="item row"><div><b>${esc(x.title)}</b><div class="small">${x.date||'Tanpa deadline'} · ${x.priority}</div></div><button class="secondary" onclick="toggleTask(${i})">${x.done?'✓':'Selesai'}</button></div>`).join('')||'<div class="empty">Belum ada tugas. Tambahkan aktivitasmu.</div>'}`}
+ if(page==='goals'){el.innerHTML=`<h2>Target & tabungan</h2><div class="card"><form onsubmit="addGoal(event)"><input id="goal" placeholder="Nama target (dana darurat, KPR…)" required><input id="target" type="number" min="1" placeholder="Target Rupiah" required><input id="saved" type="number" min="0" placeholder="Sudah terkumpul" value="0"><button>Buat target</button></form></div>${db.goals.map((g,i)=>{let p=Math.min(100,Math.round(g.saved/g.target*100));return `<div class="card"><div class="row"><b>${esc(g.name)}</b><span class="pill">${p}%</span></div><div class="progress"><span style="width:${p}%"></span></div><div class="row small"><span>${fmt(g.saved)} terkumpul</span><span>Target ${fmt(g.target)}</span></div><button class="secondary" style="margin-top:12px" onclick="addSaving(${i})">+ Tambah tabungan</button></div>`}).join('')||'<div class="empty">Belum ada target.</div>'}`}
+ if(page==='settings'){el.innerHTML=`<h2>Data & pengaturan</h2><div class="card"><p>FinLife menyimpan transaksi, tugas, dan target di penyimpanan lokal browser aplikasi.</p><p class="small">Disarankan ekspor data secara berkala sebagai cadangan.</p><div class="actions"><button onclick="exportData()">Ekspor data</button><button class="secondary" onclick="document.getElementById('importFile').click()">Impor data</button></div><input id="importFile" type="file" accept=".json" style="display:none" onchange="importData(event)"></div><div class="card"><b>Reset data</b><p class="small">Menghapus seluruh data aplikasi dari perangkat.</p><button style="background:var(--red)" onclick="if(confirm('Hapus semua data?')){db={tx:[],tasks:[],goals:[],budget:0};save()}">Hapus data</button></div>`}
+}
+function addTx(e){e.preventDefault();db.tx.push({type:document.getElementById('type').value,desc:document.getElementById('desc').value,amount:Number(document.getElementById('amount').value),date:document.getElementById('date').value});save()}
+function addTask(e){e.preventDefault();db.tasks.push({title:document.getElementById('task').value,date:document.getElementById('deadline').value,priority:document.getElementById('priority').value,done:false});save()}
+function toggleTask(i){db.tasks[i].done=!db.tasks[i].done;save()}
+function addGoal(e){e.preventDefault();db.goals.push({name:document.getElementById('goal').value,target:Number(document.getElementById('target').value),saved:Number(document.getElementById('saved').value)});save()}
+function addSaving(i){let n=prompt('Tambah tabungan (Rupiah):');if(n&&Number(n)>0){db.goals[i].saved+=Number(n);save()}}
+function exportData(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='finlife-backup.json';a.click()}
+function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{db=JSON.parse(r.result);save()}catch{alert('File tidak valid')}};r.readAsText(f)}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+render();
+</script></body></html>
